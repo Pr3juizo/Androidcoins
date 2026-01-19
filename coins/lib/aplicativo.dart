@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'pages/tela_inicial.dart';
 import 'pages/cadastrar_gasto.dart';
 import 'pages/historico.dart';
@@ -16,11 +18,20 @@ class Aplicativo extends StatefulWidget {
 
 class _AplicativoState extends State<Aplicativo> {
   int _indiceAtual = 0;
+  bool _carregando = true;
 
   @override
   void initState() {
     super.initState();
-    carregarGastos().then((_) => setState(() {}));
+    _inicializarDados();
+  }
+
+  Future<void> _inicializarDados() async {
+    await carregarGastos();
+    if (!mounted) return;
+    setState(() {
+      _carregando = false;
+    });
   }
 
   void adicionarGasto(Gasto gasto) async {
@@ -43,23 +54,40 @@ class _AplicativoState extends State<Aplicativo> {
       const TelaInicial(),
       CadastrarGasto(
         onSalvar: (Gasto gasto, DateTime data) {
+          // o gasto já vem com data correta
           adicionarGasto(gasto);
         },
       ),
       Historico(
         onExcluir: excluirGasto,
       ),
-      Comparacao(),
+      const Comparacao(),
     ];
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: TemaApp.temaClaro,
+
+      // Locale PT-BR (DatePicker, textos, botões)
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [
+        Locale('pt', 'BR'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+
       home: Scaffold(
-        body: IndexedStack(
-          index: _indiceAtual,
-          children: telas,
-        ),
+        body: _carregando
+            ? const Center(
+                child: CircularProgressIndicator(),
+              )
+            : IndexedStack(
+                index: _indiceAtual,
+                children: telas,
+              ),
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _indiceAtual,
           backgroundColor: Colors.green,
